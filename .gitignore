@@ -1,0 +1,25 @@
+# Binari compilati ("/" iniziale: non deve escludere la cartella cmd/nyra)
+/nyra
+/nyra.exe
+/dist/
+*.test
+*.out
+
+# Go
+/vendor/
+go.work
+go.work.sum
+
+# Sessione e segreti: non vanno mai nel repository
+session.json
+.env
+.env.*
+
+# Editor
+.vscode/
+.idea/
+*.swp
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
