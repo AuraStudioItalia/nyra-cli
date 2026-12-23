@@ -1,0 +1,59 @@
+# A ogni push su main: controlli, binari per tutti i sistemi e nuova release.
+# install.sh scarica nyra-<sistema>-<arch> e lo verifica con checksums.txt:
+# se cambiano questi nomi va aggiornato anche lui.
+name: Release
+
+on:
+  push:
+    branches: [main]
+
+# Una release alla volta, senza interrompere quella in corso
+concurrency:
+  group: release
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      VERSION: v1.0.${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+
+      - name: Controlli
+        run: |
+          test -z "$(gofmt -l .)"
+          go vet ./...
+          go test ./...
+
+      - name: Compila
+        env:
+          CGO_ENABLED: "0"
+        run: |
+          mkdir dist
+          for target in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 windows/arm64; do
+            export GOOS="${target%/*}" GOARCH="${target#*/}"
+            out="dist/nyra-$GOOS-$GOARCH"
+            if [ "$GOOS" = windows ]; then out="$out.exe"; fi
+            go build -trimpath -ldflags "-s -w -X github.com/AuraStudioItalia/nyra-cli/internal/aura.Version=$VERSION" -o "$out" ./cmd/nyra
+          done
+          cd dist
+          sha256sum nyra-* > checksums.txt
+          test "$(./nyra-linux-amd64 version)" = "nyra $VERSION"
+
+      - name: Pubblica
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$VERSION" dist/* \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Nyra CLI $VERSION" --generate-notes --latest

@@ -50,23 +50,23 @@
 Su Linux e macOS basta un comando, senza `sudo`:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/AuraStudioItalia/cli-tools/main/nyra/install.sh | sh
+curl -fsSL https://cli.aurastudioitalia.it/nyra/install.sh | sh
 ```
 
-Poi scrivi `nyra` in qualsiasi cartella. Lo script mette il programma in `~/.local/share/nyra-cli` e il collegamento in `~/.local/bin/nyra`. Non serve Go: se manca, ne usa una copia temporanea per compilare. Per **aggiornare** Nyra rilancia lo stesso comando.
+Poi scrivi `nyra` in qualsiasi cartella. Lo script mette il programma in `~/.local/share/nyra-cli` e il collegamento in `~/.local/bin/nyra`. Scarica il programma già pronto dall'ultima [release](https://github.com/AuraStudioItalia/nyra-cli/releases/latest) e ne verifica l'integrità. Per **aggiornare** Nyra rilancia lo stesso comando.
 
 Per disinstallarla:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/AuraStudioItalia/cli-tools/main/nyra/uninstall.sh | sh
+curl -fsSL https://cli.aurastudioitalia.it/nyra/uninstall.sh | sh
 
 # Rimuove anche l'accesso salvato su questo computer
-curl -fsSL https://raw.githubusercontent.com/AuraStudioItalia/cli-tools/main/nyra/uninstall.sh | sh -s -- --purge
+curl -fsSL https://cli.aurastudioitalia.it/nyra/uninstall.sh | sh -s -- --purge
 ```
 
 ### Installazione manuale
 
-Serve [Go](https://go.dev/dl/) 1.26 o successivo.
+Nella pagina delle [release](https://github.com/AuraStudioItalia/nyra-cli/releases/latest) trovi i programmi pronti per Linux, macOS e Windows (`nyra-windows-amd64.exe`). Per compilarla da te serve [Go](https://go.dev/dl/) 1.26 o successivo.
 
 ```bash
 git clone https://github.com/AuraStudioItalia/nyra-cli
@@ -344,6 +344,8 @@ go test ./...
 go vet ./...
 go build -ldflags "-X github.com/AuraStudioItalia/nyra-cli/internal/aura.Version=v1.0.0" -o nyra ./cmd/nyra
 ```
+
+Ogni push su `main` avvia il [workflow di release](.github/workflows/release.yml): se i test passano, pubblica una nuova versione con i binari per Linux, macOS e Windows. Per non pubblicare, aggiungi `[skip ci]` al messaggio di commit.
 
 | Variabile | A cosa serve |
 |---|---|
