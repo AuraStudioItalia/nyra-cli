@@ -53,9 +53,18 @@ Su Linux e macOS basta un comando, senza `sudo`:
 curl -fsSL https://cli.aurastudioitalia.it/nyra/install.sh | sh
 ```
 
-Poi scrivi `nyra` in qualsiasi cartella. Lo script mette il programma in `~/.local/share/nyra-cli` e il collegamento in `~/.local/bin/nyra`. Scarica il programma già pronto dall'ultima [release](https://github.com/AuraStudioItalia/nyra-cli/releases/latest) e ne verifica l'integrità. Per **aggiornare** Nyra rilancia lo stesso comando.
+Poi scrivi `nyra` in qualsiasi cartella. Lo script mette il programma in `~/.local/share/nyra-cli` e il collegamento in `~/.local/bin/nyra`. Scarica il programma già pronto dall'ultima [release](https://github.com/AuraStudioItalia/nyra-cli/releases/latest) e ne verifica l'integrità.
 
-Per disinstallarla:
+### Aggiornamenti
+
+All'avvio Nyra controlla se c'è una nuova release e ti avvisa. Per aggiornare:
+
+- **nella chat**: `/update` scarica la nuova versione, poi `/restart` riavvia Nyra e riprende la chat;
+- **dal terminale**: `nyra update`.
+
+Il programma scaricato viene verificato con `checksums.txt` e sostituisce quello in uso solo se si avvia correttamente. Funziona con `install.sh`, con i programmi delle release e con `go install ...@latest`; una copia compilata da te si aggiorna con `git pull` e `go build`. La versione 1.0.1 non ha ancora questa funzione: per passare alla successiva rilancia `install.sh`.
+
+### Disinstallazione
 
 ```bash
 curl -fsSL https://cli.aurastudioitalia.it/nyra/uninstall.sh | sh
@@ -157,6 +166,7 @@ nyra -t                         # chat temporanea, non salvata
 | `/account`, `/status` | Mostra l'account e lo stato dei servizi |
 | `/open` | Apre Nyra nel browser |
 | `/dona` | Apre la pagina per sostenere lo sviluppo di Nyra |
+| `/update`, `/restart` | Scarica l'ultima versione, riavvia Nyra riprendendo la chat |
 | `/login`, `/logout`, `/exit` | Cambia account, esce dall'account, chiude Nyra |
 
 Molti comandi hanno anche un nome italiano: `/nuova`, `/salva`, `/memoria`, `/esci`...
@@ -310,6 +320,7 @@ chiedi() { nyra -p -t "$*"; }
 - Chat, memoria e preferenze sono nel tuo account Aura, le stesse dell'app web. Eliminare una chat qui la elimina ovunque.
 - L'app web elimina da sola le chat ferme da più di 90 giorni.
 - Messaggi e allegati passano dal server di Nyra a [OpenRouter](https://openrouter.ai), che li inoltra al modello scelto. Non inviare password o dati sensibili.
+- All'avvio la chat interattiva chiede a GitHub qual è l'ultima versione: non invia dati dell'account, solo la versione in uso.
 - Con i comandi attivi Nyra riceve anche sistema operativo, cartella corrente e cartella personale. L'**output dei comandi** approvati viene inviato come gli allegati (fino a circa 30.000 caratteri) e non si salva nella cronologia, dove restano invece il comando proposto e il codice di uscita. Non far stampare segreti.
 - Nyra è un'AI e può commettere errori: verifica le informazioni importanti.
 
@@ -334,6 +345,7 @@ Il worker è quello pubblico di [open-server](https://github.com/AuraStudioItali
 | `internal/aura` | Client di account, Firestore e worker |
 | `internal/chat` | Conversazioni, memoria, preferenze, prompt |
 | `internal/files` | Allegati e creazione dei file |
+| `internal/update` | Ricerca e installazione degli aggiornamenti |
 | `internal/ui` | Interfaccia interattiva e slash command |
 | `internal/fakeaura` | Servizi Aura simulati per i test |
 

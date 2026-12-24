@@ -19,6 +19,7 @@ import (
 	"github.com/AuraStudioItalia/nyra-cli/internal/aura"
 	"github.com/AuraStudioItalia/nyra-cli/internal/chat"
 	"github.com/AuraStudioItalia/nyra-cli/internal/ui"
+	"github.com/AuraStudioItalia/nyra-cli/internal/update"
 )
 
 const usage = `Nyra CLI — l'assistente AI di Aura nel terminale
@@ -33,6 +34,7 @@ Comandi:
   nyra logout      Esce dall'account su questo computer
   nyra whoami      Mostra l'account in uso
   nyra chats       Elenca le chat salvate
+  nyra update      Scarica e installa l'ultima versione
   nyra version     Mostra la versione
 
 Opzioni:
@@ -206,6 +208,8 @@ func run(args []string) error {
 		case "version":
 			fmt.Println("nyra " + aura.Version)
 			return nil
+		case "update":
+			return updateCommand()
 		case "login", "logout", "whoami", "chats":
 			return subcommand(args[0])
 		}
@@ -238,6 +242,8 @@ func run(args []string) error {
 }
 
 func interactive(c *client, o options) error {
+	update.CleanUp()
+	updater := update.New(aura.Version)
 	for {
 		if c.auth.Current() == nil {
 			fmt.Println("Per usare Nyra accedi con il tuo account Aura.")
@@ -246,7 +252,7 @@ func interactive(c *client, o options) error {
 			}
 		}
 		exit, err := ui.Run(ui.Options{
-			Auth: c.auth, Nyra: c.nyra, Session: c.session,
+			Auth: c.auth, Nyra: c.nyra, Session: c.session, Update: updater,
 			Prompt: o.prompt, Continue: o.cont, Resume: o.resume, Pick: o.pick, Temp: o.temp, Model: o.model, Web: o.web,
 		})
 		if err != nil {
@@ -263,6 +269,8 @@ func interactive(c *client, o options) error {
 		case ui.ExitLogout:
 			fmt.Println("Sei uscito dall'account Aura.")
 			return nil
+		case ui.ExitRestart:
+			return update.Restart(restartArgs(c.session, o.model != ""))
 		default:
 			if ch := c.session.Chat; !ch.Temp && len(ch.Msgs) > 0 {
 				fmt.Printf("Per riprendere questa chat: nyra -r %s\n", ch.ID)
@@ -270,6 +278,42 @@ func interactive(c *client, o options) error {
 			return nil
 		}
 	}
+}
+
+// restartArgs riporta la sessione nel nuovo processo. Gli argomenti originali non vanno
+// riusati: il messaggio iniziale verrebbe inviato di nuovo.
+func restartArgs(s *chat.Session, keepModel bool) []string {
+	var args []string
+	if s.Chat.Temp {
+		args = append(args, "-t")
+	} else if len(s.Chat.Msgs) > 0 && isChatID(s.Chat.ID) {
+		args = append(args, "-r", s.Chat.ID)
+	}
+	if keepModel {
+		args = append(args, "-m", s.Prefs.ModelID)
+	}
+	if s.WebSearch {
+		args = append(args, "-w")
+	}
+	return args
+}
+
+// updateCommand non richiede l'accesso all'account.
+func updateCommand() error {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	update.CleanUp()
+	fmt.Println("Cerco aggiornamenti...")
+	version, err := update.New(aura.Version).Update(ctx)
+	if err != nil {
+		return err
+	}
+	if version == "" {
+		fmt.Println("Nyra è già aggiornata (" + aura.Version + ").")
+	} else {
+		fmt.Println("✓ Nyra aggiornata: " + aura.Version + " → " + version)
+	}
+	return nil
 }
 
 func subcommand(name string) error {

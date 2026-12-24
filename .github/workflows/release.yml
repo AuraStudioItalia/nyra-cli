@@ -1,6 +1,6 @@
 # A ogni push su main: controlli, binari per tutti i sistemi e nuova release.
 # install.sh scarica nyra-<sistema>-<arch> e lo verifica con checksums.txt:
-# se cambiano questi nomi va aggiornato anche lui.
+# se cambiano questi nomi va aggiornato anche lui, insieme a internal/update.
 name: Release
 
 on:

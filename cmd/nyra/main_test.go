@@ -46,3 +46,32 @@ func TestPrinterNonPerdeTesto(t *testing.T) {
 		}
 	}
 }
+
+// Gli argomenti del riavvio devono essere riletti da parse senza diventare un messaggio.
+func TestRestartArgs(t *testing.T) {
+	msgs := []chat.Message{{Role: "user", Content: "ciao"}}
+	const id = "c1798000000123"
+	for _, m := range aura.Models {
+		for _, c := range []struct {
+			chat   chat.Chat
+			resume string
+		}{
+			{chat.Chat{ID: id}, ""},
+			{chat.Chat{ID: id, Msgs: msgs}, id},
+			{chat.Chat{ID: "t1798000000123", Temp: true, Msgs: msgs}, ""},
+		} {
+			for _, on := range []bool{true, false} {
+				s := &chat.Session{Chat: &c.chat, WebSearch: on, Prefs: chat.Prefs{ModelID: m.ID}}
+				model := ""
+				if on {
+					model = m.ID
+				}
+				args := restartArgs(s, on)
+				o, err := parse(args)
+				if err != nil || o.prompt != "" || o.pick || o.resume != c.resume || o.temp != c.chat.Temp || o.model != model || o.web != on {
+					t.Errorf("%q: %+v %v", args, o, err)
+				}
+			}
+		}
+	}
+}

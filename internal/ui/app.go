@@ -19,6 +19,7 @@ import (
 	"github.com/AuraStudioItalia/nyra-cli/internal/aura"
 	"github.com/AuraStudioItalia/nyra-cli/internal/chat"
 	"github.com/AuraStudioItalia/nyra-cli/internal/files"
+	"github.com/AuraStudioItalia/nyra-cli/internal/update"
 )
 
 // Options configura l'avvio dell'interfaccia.
@@ -26,6 +27,7 @@ type Options struct {
 	Auth    *aura.Auth
 	Nyra    *aura.Nyra
 	Session *chat.Session
+	Update  *update.Updater
 
 	Prompt   string // messaggio da inviare subito
 	Continue bool   // riprende l'ultima chat
@@ -40,9 +42,10 @@ type Options struct {
 type Exit int
 
 const (
-	ExitQuit   Exit = iota
-	ExitLogin       // l'utente vuole accedere (di nuovo)
-	ExitLogout      // l'utente ha chiuso la sessione
+	ExitQuit    Exit = iota
+	ExitLogin        // l'utente vuole accedere (di nuovo)
+	ExitLogout       // l'utente ha chiuso la sessione
+	ExitRestart      // l'utente vuole riavviare Nyra
 )
 
 // clearTerminal pulisce lo schermo all'apertura e alla chiusura. Gli a capo spostano
@@ -136,6 +139,10 @@ type app struct {
 	notice      string
 	status      string
 
+	latest    string // nuova versione disponibile
+	installed string // versione installata con /update, in uso dal prossimo avvio
+	greeted   bool   // il benvenuto è già stato stampato
+
 	ctrlC time.Time
 	quit  bool
 	exit  Exit
@@ -171,7 +178,7 @@ func newApp(o Options, dark bool) *app {
 }
 
 func (a *app) Init() tea.Cmd {
-	return tea.Batch(a.ta.Focus(), a.start("Carico il tuo account", a.load))
+	return tea.Batch(a.ta.Focus(), a.start("Carico il tuo account", a.load), a.checkUpdate())
 }
 
 // load prepara la sessione: profilo, preferenze, memoria e l'eventuale chat da riprendere.
@@ -594,6 +601,8 @@ func (a *app) banner() {
 		hello = "Ciao, " + who + "!"
 	}
 	a.print("\n" + a.wrap("  "+line+"\n  "+a.th.text.Render(hello)+a.th.dim.Render(" Scrivi un messaggio oppure /help per i comandi.")) + "\n")
+	a.greeted = true
+	a.announce()
 }
 
 func (a *app) printUser(text string, att []aura.Attachment) {
@@ -700,6 +709,9 @@ func (a *app) syncStatus() {
 		parts = append(parts, "1 allegato")
 	} else if n > 1 {
 		parts = append(parts, fmt.Sprintf("%d allegati", n))
+	}
+	if h := a.updateHint(); h != "" {
+		parts = append(parts, h)
 	}
 	a.status = strings.Join(parts, " · ")
 }

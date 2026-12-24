@@ -67,6 +67,8 @@ func init() {
 		{name: "status", aliases: []string{"stato"}, help: "Controlla lo stato di Nyra e della sessione", run: cmdStatus},
 		{name: "open", aliases: []string{"apri"}, help: "Apre Nyra nel browser", run: cmdOpen},
 		{name: "dona", aliases: []string{"donate"}, help: "Sostieni lo sviluppo gratuito di Nyra", run: cmdDonate},
+		{name: "update", aliases: []string{"aggiorna"}, help: "Scarica l'ultima versione di Nyra CLI", run: cmdUpdate},
+		{name: "restart", aliases: []string{"riavvia"}, help: "Riavvia Nyra e riprende la chat", run: cmdRestart},
 		{name: "login", aliases: []string{"accedi"}, help: "Accede con un altro account Aura", run: func(a *app, _ string) tea.Cmd { return a.leave(ExitLogin) }},
 		{name: "logout", help: "Esce dall'account su questo computer", run: cmdLogout},
 		{name: "exit", aliases: []string{"quit", "esci"}, help: "Chiude Nyra", run: func(a *app, _ string) tea.Cmd { return a.leave(ExitQuit) }},
